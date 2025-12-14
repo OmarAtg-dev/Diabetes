@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { StyleSheet, TextInput, Pressable, View } from "react-native";
-import * as Linking from "expo-linking";
+import * as AuthSession from "expo-auth-session";
 import { useSSO } from "@clerk/clerk-expo";
 
 import { ThemedText } from "@/components/themed-text";
@@ -14,7 +14,11 @@ export default function SignInScreen() {
   const onContinueWithGoogle = useCallback(async () => {
     try {
       setLoading(true);
-      const redirectUrl = Linking.createURL("/");
+      // Clerk's Expo SSO flow uses expo-web-browser under the hood.
+      // On web, passing an undefined/invalid redirect URL can crash the popup flow.
+      // Use AuthSession's redirect URI helper (also Clerk's internal default).
+      const redirectUrl = AuthSession.makeRedirectUri({ path: "sso-callback" });
+      if (!redirectUrl) throw new Error("Failed to create SSO redirect URL");
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy: "oauth_google",
         redirectUrl,
